@@ -1,5 +1,5 @@
 export const site = {
-  url: "https://kondo-site.vercel.app",
+  url: "https://kondo-mac.vercel.app",
   repo: "https://github.com/nayeemrahman13/Kondo",
   download: "https://github.com/nayeemrahman13/Kondo/releases/latest/download/Kondo.dmg",
   releases: "https://github.com/nayeemrahman13/Kondo/releases",
