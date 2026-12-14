@@ -1,0 +1,365 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowDownToLine, Check, Folder, Monitor, RotateCcw, Sparkles, FileText, MousePointerClick } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { incomingFiles, messyFiles, type DemoFile } from "./data";
+import { FileIcon } from "./file-icon";
+import { MacWindow } from "./mac-window";
+import { TagDot, TagPill } from "./tag";
+
+type Status = "idle" | "working" | "done";
+type Row = DemoFile & { status: Status };
+
+const initialRows = (): Row[] => messyFiles.map((f) => ({ ...f, status: "idle" }));
+const ease = [0.23, 1, 0.32, 1] as const;
+
+function explain(row: Row, rename: boolean) {
+  return rename && row.renameWhy ? `${row.why} ${row.renameWhy}` : row.why;
+}
+
+export function TidyDemo() {
+  const [rows, setRows] = useState<Row[]>(initialRows);
+  const [phase, setPhase] = useState<"messy" | "running" | "watching">("messy");
+  const [rename, setRename] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [incoming, setIncoming] = useState(0);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const later = (ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
+  const setStatus = (id: string, status: Status) =>
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, status } : r)));
+
+  function tidy() {
+    setPhase("running");
+    const step = 260;
+    rows.forEach((r, i) => {
+      later(i * step, () => setStatus(r.id, "working"));
+      later(i * step + 550, () => setStatus(r.id, "done"));
+    });
+    later((rows.length - 1) * step + 600, () => setPhase("watching"));
+  }
+
+  function reset() {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setRows(initialRows());
+    setPhase("messy");
+    setSelected(null);
+    setFilter(null);
+    setIncoming(0);
+  }
+
+  function simulateDownload() {
+    const next = incomingFiles[incoming % incomingFiles.length];
+    const id = `${next.id}-${incoming}`;
+    setIncoming((n) => n + 1);
+    setFilter(null);
+    setRows((rs) => [{ ...next, id, status: "idle" }, ...rs]);
+    if (phase !== "messy") {
+      later(450, () => setStatus(id, "working"));
+      later(1100, () => {
+        setStatus(id, "done");
+        setSelected(id);
+      });
+    }
+  }
+
+  const doneTags = new Map<string, DemoFile["tags"][number]>();
+  rows.forEach((r) => r.status === "done" && r.tags.forEach((t) => doneTags.set(t.name, t)));
+  const visible = filter ? rows.filter((r) => r.status === "done" && r.tags.some((t) => t.name === filter)) : rows;
+  const selectedRow = visible.find((r) => r.id === selected && r.status === "done");
+  const doneCount = rows.filter((r) => r.status === "done").length;
+  const renamedCount = rename ? rows.filter((r) => r.status === "done" && r.renamed).length : 0;
+  const sensitiveCount = rows.filter((r) => r.status === "done" && r.tags.some((t) => t.name === "Sensitive")).length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-h-10 text-sm" aria-live="polite">
+          {phase === "messy" && (
+            <p className="pt-2.5 text-black/60">A typical Downloads folder: vague names and no order. Let Kondo have a go.</p>
+          )}
+          {phase === "running" && <p className="pt-2.5 text-black/60">Kondo is reading each file, right here on the Mac…</p>}
+          {phase === "watching" && (
+            <>
+              <p className="flex items-center gap-1.5 font-medium text-black/85">
+                <Check className="size-4 text-[#1f8a4c]" />
+                {doneCount} tagged · {renamedCount} renamed · {sensitiveCount} marked Sensitive. Nothing moved.
+              </p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-black/55">
+                <MousePointerClick className="size-3.5" /> Select a file to see why it got its tag.
+              </p>
+            </>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {phase === "messy" ? (
+            <Button size="lg" className="press h-10 gap-2 rounded-full px-5" onClick={tidy}>
+              <Sparkles className="size-4" /> Tidy up with Kondo
+            </Button>
+          ) : (
+            <>
+              <Button
+                size="lg"
+                variant="outline"
+                className="press h-10 gap-2 rounded-full bg-white px-4"
+                onClick={reset}
+                disabled={phase === "running"}
+              >
+                <RotateCcw className="size-4" /> Undo all
+              </Button>
+              <Button
+                size="lg"
+                className="press h-10 gap-2 rounded-full px-4"
+                onClick={simulateDownload}
+                disabled={phase === "running"}
+              >
+                <ArrowDownToLine className="size-4" /> New download
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <MacWindow
+        title={
+          <span className="inline-flex items-center gap-1.5">
+            <Folder className="size-3.5 fill-sky/80 text-sky" /> Downloads
+          </span>
+        }
+        toolbar={
+          <span
+            className={cn(
+              "inline-flex w-[52px] justify-end text-[11px] font-medium transition-opacity duration-200",
+              phase === "watching" ? "opacity-100" : "opacity-0",
+            )}
+          >
+            <span className="inline-flex items-center gap-1.5 text-black/55">
+              <span className="inline-flex size-1.5 rounded-full bg-tag-green" />
+              <span className="hidden sm:inline">Watching</span>
+            </span>
+          </span>
+        }
+      >
+        <label className="flex cursor-pointer items-center justify-between gap-3 border-b border-black/[0.06] bg-[#fcfbfa] px-4 py-2.5 text-[13px]">
+          <span className="min-w-0">
+            <span className="font-medium text-black/80">Rename generic files</span>
+            <span className="ml-2 hidden text-black/55 sm:inline">Optional · off by default · sensitive files are never renamed</span>
+          </span>
+          <Switch checked={rename} onCheckedChange={setRename} aria-label="Rename generic files" />
+        </label>
+        <div className="grid md:grid-cols-[176px_1fr]">
+          <aside className="hidden border-r border-black/[0.06] bg-[#faf8f5] p-3 text-[13px] md:block">
+            <SidebarLabel>Favorites</SidebarLabel>
+            <SidebarItem active icon={<ArrowDownToLine className="size-3.5" />}>Downloads</SidebarItem>
+            <SidebarItem icon={<Monitor className="size-3.5" />}>Desktop</SidebarItem>
+            <SidebarItem icon={<FileText className="size-3.5" />}>Documents</SidebarItem>
+            <SidebarLabel className="mt-4">Tags</SidebarLabel>
+            {doneTags.size === 0 && <p className="px-2 py-1 text-[12px] leading-snug text-black/50">No tags yet</p>}
+            {[...doneTags.values()].map((t) => (
+              <button
+                key={t.name}
+                onClick={() => setFilter((f) => (f === t.name ? null : t.name))}
+                aria-pressed={filter === t.name}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-black/70 transition-colors duration-150 hover:bg-black/[0.04]",
+                  filter === t.name && "bg-black/[0.07] text-black",
+                )}
+              >
+                <TagDot tag={t} />
+                <span className="truncate">{t.name}</span>
+              </button>
+            ))}
+          </aside>
+
+          <div className="min-w-0">
+            {doneTags.size > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto border-b border-black/[0.06] px-3 py-2 md:hidden">
+                {[...doneTags.values()].map((t) => (
+                  <button
+                    key={t.name}
+                    onClick={() => setFilter((f) => (f === t.name ? null : t.name))}
+                    aria-pressed={filter === t.name}
+                    className={cn(
+                      "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-black/[0.08] px-3 text-[12px] text-black/70",
+                      filter === t.name && "border-black/20 bg-black/[0.06] text-black",
+                    )}
+                  >
+                    <TagDot tag={t} className="size-2" /> {t.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="hidden grid-cols-[1fr_auto] gap-4 border-b border-black/[0.06] px-4 py-1.5 text-[11px] font-medium text-black/50 sm:grid">
+              <span>Name</span>
+              <span className="w-24 text-right">Date Added</span>
+            </div>
+            <ul className="relative h-[400px] overflow-y-auto overscroll-contain sm:h-[372px]">
+              <AnimatePresence initial={false}>
+                {visible.map((r) => (
+                  <motion.li
+                    key={r.id}
+                    layout="position"
+                    initial={{ opacity: 0, transform: "translateY(-8px)" }}
+                    animate={{ opacity: 1, transform: "translateY(0px)" }}
+                    exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                    transition={{ duration: 0.25, ease }}
+                  >
+                    <FileRow
+                      row={r}
+                      rename={rename}
+                      selected={selected === r.id}
+                      onSelect={() => setSelected((s) => (s === r.id ? null : r.id))}
+                    />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+              {visible.length === 0 && (
+                <li className="px-4 py-10 text-center text-[13px] text-black/55">No files with this tag.</li>
+              )}
+            </ul>
+          </div>
+        </div>
+
+        <div className="hidden min-h-[92px] items-start gap-3 border-t border-black/[0.06] bg-[#faf8f5] px-4 py-3 text-[13px] md:flex">
+          <AnimatePresence mode="wait" initial={false}>
+            {selectedRow ? (
+              <motion.div
+                key={selectedRow.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                transition={{ duration: 0.18, ease }}
+                className="flex min-w-0 gap-3"
+              >
+                <FileIcon kind={selectedRow.kind} className="mt-0.5 size-9" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium text-black/85">Why this tag?</span>
+                    {selectedRow.tags.map((t) => (
+                      <TagPill key={t.name} tag={t} />
+                    ))}
+                  </div>
+                  <p className="mt-1 leading-relaxed text-black/65 text-pretty">{explain(selectedRow, rename)}</p>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.p
+                key="hint"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                className="self-center text-black/55"
+              >
+                {doneCount === 0
+                  ? `${rows.length} files, none tagged. Press “Tidy up with Kondo” above.`
+                  : "Select a file to see why it got its tag."}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      </MacWindow>
+    </div>
+  );
+}
+
+function SidebarLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn("px-2 pb-1 text-[11px] font-semibold text-black/45", className)}>{children}</p>;
+}
+
+function SidebarItem({ children, icon, active }: { children: React.ReactNode; icon: React.ReactNode; active?: boolean }) {
+  return (
+    <div className={cn("flex items-center gap-2 rounded-md px-2 py-1 text-black/70", active && "bg-black/[0.07] text-black")}>
+      <span className="text-sky">{icon}</span>
+      {children}
+    </div>
+  );
+}
+
+function FileRow({
+  row,
+  rename,
+  selected,
+  onSelect,
+}: {
+  row: Row;
+  rename: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const done = row.status === "done";
+  const isRenamed = done && rename && !!row.renamed;
+  const name = isRenamed ? row.renamed! : row.name;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onSelect}
+        disabled={!done}
+        aria-pressed={done ? selected : undefined}
+        className={cn(
+          "relative grid w-full grid-cols-[1fr_auto] items-center gap-4 border-b border-black/[0.04] px-4 py-2 text-left transition-colors duration-150",
+          done ? "cursor-pointer hover:bg-black/[0.025]" : "cursor-default",
+          selected && "bg-sky/[0.09] hover:bg-sky/[0.12]",
+        )}
+      >
+        {row.status === "working" && <span className="shimmer pointer-events-none absolute inset-0" aria-hidden />}
+        <span className="flex min-w-0 items-center gap-3">
+          <FileIcon kind={row.kind} />
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 items-center gap-2">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={name}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18, ease }}
+                  className="truncate text-[13px] text-black/85"
+                >
+                  {name}
+                </motion.span>
+              </AnimatePresence>
+              <span className="flex shrink-0 gap-1">
+                {done &&
+                  row.tags.map((t, i) => (
+                    <motion.span
+                      key={t.name}
+                      initial={{ opacity: 0, transform: "scale(0.6)" }}
+                      animate={{ opacity: 1, transform: "scale(1)" }}
+                      transition={{ duration: 0.22, delay: i * 0.05, ease }}
+                      className="inline-flex"
+                    >
+                      <TagDot tag={t} />
+                    </motion.span>
+                  ))}
+              </span>
+            </span>
+            <span className="block h-4 truncate text-[12px] text-black/55">
+              {row.status === "working" && "Reading…"}
+              {isRenamed && `was ${row.name}`}
+              {done && !isRenamed && row.tags.map((t) => t.name).join(", ")}
+              {row.status === "idle" && row.size}
+            </span>
+          </span>
+        </span>
+        <span className="hidden w-24 text-right text-[12px] text-black/50 sm:block">{row.added}</span>
+      </button>
+      {selected && done && (
+        <div className="border-b border-black/[0.04] bg-sky/[0.05] px-4 py-3 text-[13px] leading-relaxed text-black/70 md:hidden">
+          <span className="font-medium text-black/85">Why this tag? </span>
+          {explain(row, rename)}
+        </div>
+      )}
+    </>
+  );
+}
