@@ -28,6 +28,7 @@ export function TidyDemo() {
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [incoming, setIncoming] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -40,12 +41,27 @@ export function TidyDemo() {
 
   function tidy() {
     setPhase("running");
+    setNote(null);
     const step = 260;
-    rows.forEach((r, i) => {
+    const pending = rows.filter((r) => r.status === "idle");
+    pending.forEach((r, i) => {
       later(i * step, () => setStatus(r.id, "working"));
       later(i * step + 550, () => setStatus(r.id, "done"));
     });
-    later((rows.length - 1) * step + 600, () => setPhase("watching"));
+    later(Math.max(pending.length - 1, 0) * step + 600, () => setPhase("watching"));
+  }
+
+  function processOne(id: string) {
+    setNote(null);
+    setSelected(id);
+    setStatus(id, "working");
+    later(600, () => setStatus(id, "done"));
+  }
+
+  function onRowClick(row: Row) {
+    setNote(null);
+    if (row.status === "idle") processOne(row.id);
+    else if (row.status === "done") setSelected((s) => (s === row.id ? null : row.id));
   }
 
   function reset() {
@@ -56,15 +72,18 @@ export function TidyDemo() {
     setSelected(null);
     setFilter(null);
     setIncoming(0);
+    setNote(null);
   }
 
   function simulateDownload() {
+    const watching = phase !== "messy" || rows.every((r) => r.status === "done");
     const next = incomingFiles[incoming % incomingFiles.length];
     const id = `${next.id}-${incoming}`;
     setIncoming((n) => n + 1);
     setFilter(null);
+    setNote(null);
     setRows((rs) => [{ ...next, id, status: "idle" }, ...rs]);
-    if (phase !== "messy") {
+    if (watching) {
       later(450, () => setStatus(id, "working"));
       later(1100, () => {
         setStatus(id, "done");
@@ -72,6 +91,9 @@ export function TidyDemo() {
       });
     }
   }
+
+  // Tagging every file one by one finishes the demo just like pressing Tidy up.
+  const view = phase === "messy" && rows.every((r) => r.status === "done") ? "watching" : phase;
 
   const doneTags = new Map<string, DemoFile["tags"][number]>();
   rows.forEach((r) => r.status === "done" && r.tags.forEach((t) => doneTags.set(t.name, t)));
@@ -85,11 +107,13 @@ export function TidyDemo() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-h-10 text-sm" aria-live="polite">
-          {phase === "messy" && (
-            <p className="pt-2.5 text-black/60">A typical Downloads folder: vague names and no order. Let Kondo have a go.</p>
+          {view === "messy" && (
+            <p className="pt-2.5 text-black/60">
+              A typical Downloads folder: vague names and no order. Press Tidy up, or click any file.
+            </p>
           )}
-          {phase === "running" && <p className="pt-2.5 text-black/60">Kondo is reading each file, right here on the Mac…</p>}
-          {phase === "watching" && (
+          {view === "running" && <p className="pt-2.5 text-black/60">Kondo is reading each file, right here on the Mac…</p>}
+          {view === "watching" && (
             <>
               <p className="flex items-center gap-1.5 font-medium text-black/85">
                 <Check className="size-4 text-[#1f8a4c]" />
@@ -102,7 +126,7 @@ export function TidyDemo() {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {phase === "messy" ? (
+          {view === "messy" ? (
             <Button size="lg" className="press h-10 gap-2 rounded-full px-5" onClick={tidy}>
               <Sparkles className="size-4" /> Tidy up with Kondo
             </Button>
@@ -113,7 +137,6 @@ export function TidyDemo() {
                 variant="outline"
                 className="press h-10 gap-2 rounded-full bg-white px-4"
                 onClick={reset}
-                disabled={phase === "running"}
               >
                 <RotateCcw className="size-4" /> Undo all
               </Button>
@@ -121,7 +144,6 @@ export function TidyDemo() {
                 size="lg"
                 className="press h-10 gap-2 rounded-full px-4"
                 onClick={simulateDownload}
-                disabled={phase === "running"}
               >
                 <ArrowDownToLine className="size-4" /> New download
               </Button>
@@ -140,7 +162,7 @@ export function TidyDemo() {
           <span
             className={cn(
               "inline-flex w-[52px] justify-end text-[11px] font-medium transition-opacity duration-200",
-              phase === "watching" ? "opacity-100" : "opacity-0",
+              view === "watching" ? "opacity-100" : "opacity-0",
             )}
           >
             <span className="inline-flex items-center gap-1.5 text-black/55">
@@ -161,8 +183,24 @@ export function TidyDemo() {
           <aside className="hidden border-r border-black/[0.06] bg-[#faf8f5] p-3 text-[13px] md:block">
             <SidebarLabel>Favorites</SidebarLabel>
             <SidebarItem active icon={<ArrowDownToLine className="size-3.5" />}>Downloads</SidebarItem>
-            <SidebarItem icon={<Monitor className="size-3.5" />}>Desktop</SidebarItem>
-            <SidebarItem icon={<FileText className="size-3.5" />}>Documents</SidebarItem>
+            <SidebarItem
+              icon={<Monitor className="size-3.5" />}
+              onClick={() => {
+                setSelected(null);
+                setNote("The real app can also watch your Desktop, where screenshots land. This demo only shows Downloads.");
+              }}
+            >
+              Desktop
+            </SidebarItem>
+            <SidebarItem
+              icon={<FileText className="size-3.5" />}
+              onClick={() => {
+                setSelected(null);
+                setNote("You can add any folder you work out of in Settings › Working Set. This demo only shows Downloads.");
+              }}
+            >
+              Documents
+            </SidebarItem>
             <SidebarLabel className="mt-4">Tags</SidebarLabel>
             {doneTags.size === 0 && <p className="px-2 py-1 text-[12px] leading-snug text-black/50">No tags yet</p>}
             {[...doneTags.values()].map((t) => (
@@ -211,15 +249,10 @@ export function TidyDemo() {
                     layout="position"
                     initial={{ opacity: 0, transform: "translateY(-8px)" }}
                     animate={{ opacity: 1, transform: "translateY(0px)" }}
-                    exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                    exit={{ opacity: 0, pointerEvents: "none", transition: { duration: 0.12 } }}
                     transition={{ duration: 0.25, ease }}
                   >
-                    <FileRow
-                      row={r}
-                      rename={rename}
-                      selected={selected === r.id}
-                      onSelect={() => setSelected((s) => (s === r.id ? null : r.id))}
-                    />
+                    <FileRow row={r} rename={rename} selected={selected === r.id} onSelect={() => onRowClick(r)} />
                   </motion.li>
                 ))}
               </AnimatePresence>
@@ -252,6 +285,16 @@ export function TidyDemo() {
                   <p className="mt-1 leading-relaxed text-black/65 text-pretty">{explain(selectedRow, rename)}</p>
                 </div>
               </motion.div>
+            ) : note ? (
+              <motion.p
+                key="note"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                className="self-center text-black/65"
+              >
+                {note}
+              </motion.p>
             ) : (
               <motion.p
                 key="hint"
@@ -261,7 +304,7 @@ export function TidyDemo() {
                 className="self-center text-black/55"
               >
                 {doneCount === 0
-                  ? `${rows.length} files, none tagged. Press “Tidy up with Kondo” above.`
+                  ? `${rows.length} files, none tagged. Press Tidy up, or click a file to tag just that one.`
                   : "Select a file to see why it got its tag."}
               </motion.p>
             )}
@@ -276,12 +319,30 @@ function SidebarLabel({ children, className }: { children: React.ReactNode; clas
   return <p className={cn("px-2 pb-1 text-[11px] font-semibold text-black/45", className)}>{children}</p>;
 }
 
-function SidebarItem({ children, icon, active }: { children: React.ReactNode; icon: React.ReactNode; active?: boolean }) {
+function SidebarItem({
+  children,
+  icon,
+  active,
+  onClick,
+}: {
+  children: React.ReactNode;
+  icon: React.ReactNode;
+  active?: boolean;
+  onClick?: () => void;
+}) {
   return (
-    <div className={cn("flex items-center gap-2 rounded-md px-2 py-1 text-black/70", active && "bg-black/[0.07] text-black")}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-black/70 transition-colors duration-150",
+        active ? "bg-black/[0.07] text-black" : "hover:bg-black/[0.04]",
+      )}
+    >
       <span className="text-sky">{icon}</span>
       {children}
-    </div>
+    </button>
   );
 }
 
@@ -304,11 +365,10 @@ function FileRow({
       <button
         type="button"
         onClick={onSelect}
-        disabled={!done}
-        aria-pressed={done ? selected : undefined}
+        aria-pressed={selected}
+        aria-busy={row.status === "working"}
         className={cn(
-          "relative grid w-full grid-cols-[1fr_auto] items-center gap-4 border-b border-black/[0.04] px-4 py-2 text-left transition-colors duration-150",
-          done ? "cursor-pointer hover:bg-black/[0.025]" : "cursor-default",
+          "relative grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-4 border-b border-black/[0.04] px-4 py-2 text-left transition-colors duration-150 hover:bg-black/[0.025]",
           selected && "bg-sky/[0.09] hover:bg-sky/[0.12]",
         )}
       >
@@ -348,7 +408,7 @@ function FileRow({
               {row.status === "working" && "Reading…"}
               {isRenamed && `was ${row.name}`}
               {done && !isRenamed && row.tags.map((t) => t.name).join(", ")}
-              {row.status === "idle" && row.size}
+              {row.status === "idle" && `${row.size} · not tagged yet`}
             </span>
           </span>
         </span>

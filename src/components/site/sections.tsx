@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import { TagDot } from "@/components/demo/tag";
 import type { Tag } from "@/components/demo/data";
 import { AppleLogo, GitHubLogo } from "./brand-icons";
+import { DemoVideo } from "./demo-video";
 import { KondoIcon } from "./logo";
 
 function SectionHeading({ eyebrow, title, body, className }: { eyebrow: string; title: string; body?: string; className?: string }) {
@@ -171,14 +172,28 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section className="border-y border-black/[0.06] bg-white">
+    <section id="how-it-works" className="scroll-mt-16 border-y border-black/[0.06] bg-white">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:py-28">
-        <SectionHeading eyebrow="Setup" title="Two minutes to set up. Then you can forget it’s there." />
-        <ol className="mt-14 grid gap-10 sm:grid-cols-3">
+        <SectionHeading
+          eyebrow="How it works"
+          title="See Kondo work in 30 seconds."
+          body="New files get tagged, a website’s upload button gets the right file, and anything you’ve downloaded is one search away."
+        />
+        <div className="mt-12">
+          <DemoVideo
+            src="/video/kondo-demo.mp4"
+            poster="/video/kondo-demo-poster.jpg"
+            label="A 30-second walkthrough: Kondo tags a messy Downloads folder, suggests the right file for a job application, and finds an invoice by searching for it."
+          />
+        </div>
+        <h3 className="mt-20 text-[clamp(1.4rem,2.6vw,1.75rem)] font-semibold tracking-[-0.03em]">
+          Two minutes to set up. Then you can forget it’s there.
+        </h3>
+        <ol className="mt-10 grid gap-10 sm:grid-cols-3">
           {steps.map((s) => (
             <li key={s.n}>
               <span className="grid size-9 place-items-center rounded-full bg-sea text-[14px] font-semibold text-white">{s.n}</span>
-              <h3 className="mt-5 text-[18px] font-semibold tracking-tight">{s.title}</h3>
+              <h4 className="mt-5 text-[18px] font-semibold tracking-tight">{s.title}</h4>
               <p className="mt-2 text-[15px] leading-relaxed text-black/60 text-pretty">{s.body}</p>
             </li>
           ))}
@@ -187,7 +202,6 @@ export function HowItWorks() {
     </section>
   );
 }
-
 /* ---------- Open source ---------- */
 
 export function OpenSource() {

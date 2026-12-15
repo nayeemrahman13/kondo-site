@@ -169,13 +169,17 @@ function FilePicker({
   const [filterOn, setFilterOn] = useState(true);
   const [choice, setChoice] = useState<string | null>(field.matches[0]);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     dialogRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   function switchMode(v: boolean) {
     setWithKondo(v);
@@ -195,7 +199,7 @@ function FilePicker({
         className="absolute inset-0 z-10 bg-black/10"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0, transition: { duration: 0.12 } }}
+        exit={{ opacity: 0, pointerEvents: "none", transition: { duration: 0.12 } }}
         transition={{ duration: 0.18 }}
         onClick={onClose}
       />
@@ -208,7 +212,7 @@ function FilePicker({
         className="absolute inset-x-2 top-2 z-20 mx-auto flex max-h-[calc(100%-16px)] max-w-[560px] origin-top flex-col overflow-hidden rounded-xl border border-black/10 bg-white/95 shadow-[0_24px_60px_-12px_rgba(25,53,88,0.45)] outline-none backdrop-blur-xl sm:top-0 sm:rounded-t-none"
         initial={{ opacity: 0, transform: "translateY(-12px) scale(0.98)" }}
         animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
-        exit={{ opacity: 0, transform: "translateY(-8px) scale(0.98)", transition: { duration: 0.14 } }}
+        exit={{ opacity: 0, pointerEvents: "none", transform: "translateY(-8px) scale(0.98)", transition: { duration: 0.14 } }}
         transition={{ duration: 0.22, ease }}
       >
         <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] px-3 py-2">

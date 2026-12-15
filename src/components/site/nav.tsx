@@ -6,6 +6,7 @@ import { AppleLogo, GitHubLogo } from "./brand-icons";
 const links = [
   { href: "#demo", label: "Demo" },
   { href: "#features", label: "Features" },
+  { href: "#how-it-works", label: "How it works" },
   { href: "#privacy", label: "Privacy" },
   { href: "#faq", label: "FAQ" },
 ];
