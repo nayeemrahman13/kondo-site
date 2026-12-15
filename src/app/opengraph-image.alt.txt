@@ -1,0 +1,1 @@
+Kondo: a tidy Downloads folder, without the tidying. A Finder window with color-tagged, renamed files.
