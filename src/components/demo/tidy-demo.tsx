@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownToLine, Check, Folder, Monitor, RotateCcw, Sparkles, FileText, MousePointerClick } from "lucide-react";
+import { ArrowDownToLine, Check, Folder, Loader2, Monitor, RotateCcw, Sparkles, FileText, MousePointerClick } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useHydrated } from "@/lib/use-hydrated";
 import { incomingFiles, messyFiles, type DemoFile } from "./data";
 import { FileIcon } from "./file-icon";
 import { MacWindow } from "./mac-window";
@@ -29,6 +30,7 @@ export function TidyDemo() {
   const [filter, setFilter] = useState<string | null>(null);
   const [incoming, setIncoming] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  const hydrated = useHydrated();
   const timers = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -127,8 +129,16 @@ export function TidyDemo() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {view === "messy" ? (
-            <Button size="lg" className="press h-10 gap-2 rounded-full px-5" onClick={tidy}>
-              <Sparkles className="size-4" /> Tidy up with Kondo
+            <Button size="lg" className="press h-10 gap-2 rounded-full px-5" onClick={tidy} disabled={!hydrated}>
+              {hydrated ? (
+                <>
+                  <Sparkles className="size-4" /> Tidy up with Kondo
+                </>
+              ) : (
+                <>
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> Loading demo…
+                </>
+              )}
             </Button>
           ) : (
             <>
