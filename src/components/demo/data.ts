@@ -1,5 +1,5 @@
 export type TagColor = "red" | "orange" | "yellow" | "green" | "blue" | "purple" | "gray";
-export type FileKind = "pdf" | "image" | "doc" | "dmg" | "csv" | "zip";
+export type FileKind = "pdf" | "image" | "jpg" | "doc" | "dmg" | "csv" | "zip";
 
 export type Tag = { name: string; color: TagColor };
 
@@ -77,7 +77,7 @@ export const messyFiles: DemoFile[] = [
     id: "photo",
     name: "IMG_4821.jpg",
     renamed: "Photo – Sunset over the bay.jpg",
-    kind: "image",
+    kind: "jpg",
     tags: [tags.photos],
     size: "3.4 MB",
     added: "Yesterday",
@@ -183,13 +183,13 @@ export const pickerFiles: PickerFile[] = [
   { name: "Rivera – Resume 2026.pdf", kind: "pdf", ext: "pdf", tag: tags.resumes, added: "Dec 9" },
   { name: "Cover letter – Acme.pdf", kind: "pdf", ext: "pdf", tag: tags.documents, added: "Dec 9" },
   { name: "Portfolio – Selected work.pdf", kind: "pdf", ext: "pdf", tag: tags.design, added: "Dec 7" },
-  { name: "Portfolio – Mobile app.jpg", kind: "image", ext: "jpg", tag: tags.design, added: "Dec 7" },
+  { name: "Portfolio – Mobile app.jpg", kind: "jpg", ext: "jpg", tag: tags.design, added: "Dec 7" },
   { name: "resume_old.docx", kind: "doc", ext: "docx", tag: tags.resumes, added: "Mar 2" },
   { name: "boarding-pass.pdf", kind: "pdf", ext: "pdf", tag: tags.travel, added: "Dec 8" },
   { name: "Bank statement – October.pdf", kind: "pdf", ext: "pdf", tag: tags.sensitive, added: "Nov 4" },
   { name: "document (3).pdf", kind: "pdf", ext: "pdf", tag: tags.sensitive, added: "Today" },
   { name: "export (7).csv", kind: "csv", ext: "csv", tag: tags.data, added: "Nov 28" },
-  { name: "IMG_4821.jpg", kind: "image", ext: "jpg", tag: tags.photos, added: "Yesterday" },
+  { name: "IMG_4821.jpg", kind: "jpg", ext: "jpg", tag: tags.photos, added: "Yesterday" },
   { name: "invoice_88231.pdf", kind: "pdf", ext: "pdf", tag: tags.receipts, added: "Yesterday" },
   { name: "Screenshot 2026-12-11 at 9.41.22 AM.png", kind: "image", ext: "png", tag: tags.screenshots, added: "Today" },
   { name: "zoom_installer.dmg", kind: "dmg", ext: "dmg", tag: tags.installers, added: "Dec 2" },
@@ -244,7 +244,7 @@ export const searchFiles: SearchFile[] = [
   { name: "f1040.pdf", kind: "pdf", tags: [tags.finance, tags.sensitive], folder: "Downloads", added: "Just now", excerpt: "Form 1040 · U.S. Individual Income Tax Return · 2025", terms: "tax return irs form 1040 taxes" },
   { name: "Lease agreement – signed.pdf", kind: "pdf", tags: [tags.finance], folder: "Documents", added: "Sep 1", excerpt: "Residential lease · 12 months · signed Sep 1", terms: "lease rent apartment contract signed legal" },
   { name: "Sales by region – Q3.csv", kind: "csv", tags: [tags.data], folder: "Downloads", added: "Nov 28", excerpt: "Region, Q3 revenue, Units sold · 214 rows", terms: "spreadsheet sales revenue data export q3 last month" },
-  { name: "Photo – Sunset over the bay.jpg", kind: "image", tags: [tags.photos], folder: "Downloads", added: "Yesterday", excerpt: "Photo · sunset over water", terms: "photo picture sunset beach bay" },
+  { name: "Photo – Sunset over the bay.jpg", kind: "jpg", tags: [tags.photos], folder: "Downloads", added: "Yesterday", excerpt: "Photo · sunset over water", terms: "photo picture sunset beach bay" },
   { name: "Electric bill – November.pdf", kind: "pdf", tags: [tags.receipts], folder: "Downloads", added: "Dec 1", excerpt: "PG&E · Electricity statement · November · $86.12", terms: "utility bill electricity pg&e power last month november" },
 ];
 

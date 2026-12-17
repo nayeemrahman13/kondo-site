@@ -43,7 +43,7 @@ export function Hero() {
               href="#demo"
               className="press inline-flex h-12 items-center gap-2 rounded-full border border-black/10 bg-white/70 px-6 text-[15px] font-medium text-black/80 backdrop-blur transition-[transform,background-color] duration-150 hover:bg-white"
             >
-              Try it here first
+              Try the interactive demo
               <ArrowDown className="size-4" />
             </a>
           </div>
@@ -53,8 +53,9 @@ export function Hero() {
         </div>
 
         <div id="demo" className="rise mx-auto mt-12 max-w-5xl scroll-mt-20 [animation-delay:120ms]">
-          <p className="mb-5 text-center text-[15px] font-medium text-black/70">
-            Try Kondo with sample files. Nothing on your Mac will change.
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Try Kondo in your browser</h2>
+          <p className="mb-5 mt-2 text-center text-sm text-black/65">
+            Sample files only. No installation or access to your files.
           </p>
           <Demo />
         </div>

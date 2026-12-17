@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownToLine, Check, Folder, Loader2, Monitor, RotateCcw, Sparkles, FileText, MousePointerClick } from "lucide-react";
+import { ArrowDownToLine, Check, Loader2, Monitor, RotateCcw, Sparkles, FileText, MousePointerClick } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,7 @@ export function TidyDemo() {
 
   function tidy() {
     setPhase("running");
+    setFilter(null);
     setNote(null);
     const step = 260;
     const pending = rows.filter((r) => r.status === "idle");
@@ -111,10 +112,10 @@ export function TidyDemo() {
         <div className="min-h-10 text-sm" aria-live="polite">
           {view === "messy" && (
             <p className="pt-2.5 text-black/60">
-              A typical Downloads folder: vague names and no order. Press Tidy up, or click any file.
+              Select a file to tag it, or use “Tidy up with Kondo” to tag them all.
             </p>
           )}
-          {view === "running" && <p className="pt-2.5 text-black/60">Kondo is reading each file, right here on the Mac…</p>}
+          {view === "running" && <p className="pt-2.5 text-black/60">Tagging the sample files…</p>}
           {view === "watching" && (
             <>
               <p className="flex items-center gap-1.5 font-medium text-black/85">
@@ -129,7 +130,7 @@ export function TidyDemo() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {view === "messy" ? (
-            <Button size="lg" className="press h-10 gap-2 rounded-full px-5" onClick={tidy} disabled={!hydrated}>
+            <Button size="lg" className="press h-11 gap-2 rounded-full bg-[#0066cc] px-5 text-white hover:bg-[#005bb8]" onClick={tidy} disabled={!hydrated}>
               {hydrated ? (
                 <>
                   <Sparkles className="size-4" /> Tidy up with Kondo
@@ -165,7 +166,7 @@ export function TidyDemo() {
       <MacWindow
         title={
           <span className="inline-flex items-center gap-1.5">
-            <Folder className="size-3.5 fill-sky/80 text-sky" /> Downloads
+            <FileIcon kind="folder" className="size-5" /> Downloads
           </span>
         }
         toolbar={
@@ -182,7 +183,7 @@ export function TidyDemo() {
           </span>
         }
       >
-        <label className="flex cursor-pointer items-center justify-between gap-3 border-b border-black/[0.06] bg-[#fcfbfa] px-4 py-2.5 text-[13px]">
+        <label className="flex cursor-pointer items-center justify-between gap-3 border-b border-black/[0.06] bg-white px-4 py-2.5 text-[13px]">
           <span className="min-w-0">
             <span className="font-medium text-black/80">Rename generic files</span>
             <span className="ml-2 hidden text-black/55 sm:inline">Optional · off by default · sensitive files are never renamed</span>
@@ -190,9 +191,13 @@ export function TidyDemo() {
           <Switch checked={rename} onCheckedChange={setRename} aria-label="Rename generic files" />
         </label>
         <div className="grid md:grid-cols-[176px_1fr]">
-          <aside className="hidden border-r border-black/[0.06] bg-[#faf8f5] p-3 text-[13px] md:block">
+          <aside className="hidden border-r border-black/[0.06] bg-[#edf1f6] p-3 text-[13px] md:block">
             <SidebarLabel>Favorites</SidebarLabel>
-            <SidebarItem active icon={<ArrowDownToLine className="size-3.5" />}>Downloads</SidebarItem>
+            <SidebarItem active={!filter && !note} onClick={() => {
+              setFilter(null);
+              setSelected(null);
+              setNote(null);
+            }} icon={<ArrowDownToLine className="size-3.5" />}>Downloads</SidebarItem>
             <SidebarItem
               icon={<Monitor className="size-3.5" />}
               onClick={() => {
@@ -219,7 +224,7 @@ export function TidyDemo() {
                 onClick={() => setFilter((f) => (f === t.name ? null : t.name))}
                 aria-pressed={filter === t.name}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-black/70 transition-colors duration-150 hover:bg-black/[0.04]",
+                  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-black/70 transition-colors duration-150 hover:bg-black/[0.04]",
                   filter === t.name && "bg-black/[0.07] text-black",
                 )}
               >
@@ -251,11 +256,12 @@ export function TidyDemo() {
               <span>Name</span>
               <span className="w-24 text-right">Date Added</span>
             </div>
-            <ul className="relative h-[400px] overflow-y-auto overscroll-contain sm:h-[372px]">
+            <ul className="relative h-[400px] overflow-y-auto overscroll-contain px-1.5 sm:h-[352px]">
               <AnimatePresence initial={false}>
                 {visible.map((r) => (
                   <motion.li
                     key={r.id}
+                    className="rounded-md even:bg-[#f5f5f7]"
                     layout="position"
                     initial={{ opacity: 0, transform: "translateY(-8px)" }}
                     animate={{ opacity: 1, transform: "translateY(0px)" }}
@@ -273,7 +279,7 @@ export function TidyDemo() {
           </div>
         </div>
 
-        <div className="hidden min-h-[92px] items-start gap-3 border-t border-black/[0.06] bg-[#faf8f5] px-4 py-3 text-[13px] md:flex">
+        <div className="hidden min-h-[92px] items-start gap-3 border-t border-black/[0.06] bg-[#f5f5f7] px-4 py-3 text-[13px] md:flex">
           <AnimatePresence mode="wait" initial={false}>
             {selectedRow ? (
               <motion.div
@@ -346,11 +352,11 @@ function SidebarItem({
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-black/70 transition-colors duration-150",
+        "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-black/70 transition-colors duration-150",
         active ? "bg-black/[0.07] text-black" : "hover:bg-black/[0.04]",
       )}
     >
-      <span className="text-sky">{icon}</span>
+      <span className="text-[#007aff]">{icon}</span>
       {children}
     </button>
   );
@@ -378,13 +384,13 @@ function FileRow({
         aria-pressed={selected}
         aria-busy={row.status === "working"}
         className={cn(
-          "relative grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-4 border-b border-black/[0.04] px-4 py-2 text-left transition-colors duration-150 hover:bg-black/[0.025]",
+          "relative grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-4 rounded-md px-2.5 py-2 sm:py-1 text-left transition-colors duration-150 hover:bg-black/[0.025]",
           selected && "bg-sky/[0.09] hover:bg-sky/[0.12]",
         )}
       >
         {row.status === "working" && <span className="shimmer pointer-events-none absolute inset-0" aria-hidden />}
-        <span className="flex min-w-0 items-center gap-3">
-          <FileIcon kind={row.kind} />
+        <span className="flex min-w-0 items-center gap-2">
+          <FileIcon kind={row.kind} className="size-7" />
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
               <AnimatePresence mode="popLayout" initial={false}>
@@ -418,7 +424,7 @@ function FileRow({
               {row.status === "working" && "Reading…"}
               {isRenamed && `was ${row.name}`}
               {done && !isRenamed && row.tags.map((t) => t.name).join(", ")}
-              {row.status === "idle" && `${row.size} · not tagged yet`}
+              {row.status === "idle" && row.size}
             </span>
           </span>
         </span>
